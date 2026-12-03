@@ -1,12 +1,12 @@
 # hakimi-mc-server
 
-部署于境内宿主机 `/opt/hakimi-mc-server/` 的 Paper 服务端编排与运维脚本集合，配合独立仓库 `FireOpalus/hakimi-mc-agent` 实现按需唤醒、无人自动休眠与定时世界备份。
+部署于境内宿主机 `/opt/hakimi-mc-server/` 的 Paper 服务端编排与运维脚本集合。现默认常驻运行，并通过 Paper 原生 `pause-when-empty-seconds=60` 在无人在线满 60 秒后自动冻结世界刻与时间，玩家或 `hakimi-mc-agent` 登录时立即恢复；配套定时在线刷盘备份。
 
 ## 组件说明
 
-- `mc-powerd.py`：零外部依赖受控 HTTP 守护进程，仅监听私网桥接 IP（拒绝 `0.0.0.0`），提供 `/status`、`/start`、`/stop`（Bearer 鉴权）、可用内存闸门与无人闲置自动休眠。
-- `compose.yaml`：Paper 服务端容器编排模板（默认通过 `MC_SERVER_PORT` 暴露游戏端口，加入 `hakimi-node-agent_hakimi_cn_net` 私网供 `mc-agent` 内网直连）。
+- `compose.yaml`：Paper 服务端容器编排模板（默认通过 `MC_SERVER_PORT` 暴露游戏端口，`restart: unless-stopped` 常驻自启）。
 - `mc-ctl.sh` / `mc-cmd.sh` / `backup.sh` / `mc-chunky.sh` / `mc-friend.sh` / `mc-skin.sh`：启停检查、RCON 命令、在线安全刷盘备份、区块预生成、好友白名单与 SkinsRestorer 皮肤管理脚本。
+- `mc-powerd.py`（可选 / 归档）：零外部依赖受控 HTTP 开关机守护进程（带无人闲置休眠 watchdog），常驻模式下停用 `hakimi-mc-powerd.service` 即可。
 
 ## 皮肤功能（SkinsRestorer）
 

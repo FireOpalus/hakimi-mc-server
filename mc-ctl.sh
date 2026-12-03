@@ -81,9 +81,11 @@ case "$cmd" in
       echo "[mc-ctl] Timed out waiting for MC RCON readiness after 90s" >&2
       exit 1
     fi
-    # Refresh powerd readiness state / idle timer best-effort.
-    query_powerd_status >/dev/null 2>&1 || true
-    echo "[mc-ctl] Paper ready (MC_ENABLED kept true; mc-agent remains ready for on-demand connect)."
+    if systemctl is-active --quiet hakimi-mc-powerd 2>/dev/null; then
+      # Refresh optional powerd readiness state / idle timer best-effort.
+      query_powerd_status >/dev/null 2>&1 || true
+    fi
+    echo "[mc-ctl] Paper ready."
     ;;
   stop)
     if mc_running; then
@@ -95,20 +97,20 @@ case "$cmd" in
     else
       echo "[mc-ctl] hakimi-mc-server is already stopped."
     fi
-    echo "[mc-ctl] Minecraft server stopped cleanly (MC_ENABLED kept true for on-demand wake)."
+    echo "[mc-ctl] Minecraft server stopped cleanly."
     ;;
   status)
     echo "=== Containers ==="
-    docker ps -a --filter "name=^/(hakimi-mc-server|hakimi-node-agent-hakimi-mc-agent-1)$" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+    docker ps -a --filter "name=^/hakimi-mc-server$" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
     echo "=== hakimi-mc-powerd ==="
     printf "systemd: "
-    systemctl is-active hakimi-mc-powerd 2>/dev/null || true
-    printf "api: "
-    query_powerd_status || true
+    systemctl is-active hakimi-mc-powerd 2>/dev/null || echo "inactive"
+    if systemctl is-active --quiet hakimi-mc-powerd 2>/dev/null; then
+      printf "api: "
+      query_powerd_status || true
+    fi
     echo "=== Host Memory ==="
     free -h
-    echo "=== mc-agent /healthz ==="
-    docker exec hakimi-node-agent-hakimi-mc-agent-1 node -e 'fetch("http://127.0.0.1:8791/healthz").then(r=>r.text()).then(console.log)' || true
     if mc_running; then
       echo "=== Online Players ==="
       "$MC_CMD" "list" || true
